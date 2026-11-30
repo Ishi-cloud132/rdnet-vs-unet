@@ -1,0 +1,9 @@
+torch
+flask
+flask-cors
+opencv-python
+numpy
+pillow
+tqdm
+pytorch-msssim
+matplotlib

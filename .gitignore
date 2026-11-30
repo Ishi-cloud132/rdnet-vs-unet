@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+data/
+datasets/
+predictions/
+*.zip
+*.pt
+*.pth
+weights/*
+!weights/unet.pth
+!weights/rdnet_det_ft195.pth
+!weights/rdnet_rr_ft195.pth

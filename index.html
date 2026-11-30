@@ -1,0 +1,273 @@
+
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Restoration Lab: RDNet vs UNet</title>
+<style>
+:root{--bg:#f1f3f5;--p:#fff;--ink:#1c2530;--mute:#66717e;--line:#d5dae0;--u:#b45309;--r:#1d4ed8;--ok:#177245;--err:#b42318;--sh:0 1px 2px rgba(0,0,0,.05);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme=dark]{--bg:#14181d;--p:#1c2229;--ink:#e6eaee;--mute:#93a0ad;--line:#2d3640;--u:#f0b066;--r:#8fb0ff;--ok:#5fd08e;--err:#ff8a7a;--sh:none;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--p);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--p);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 20px}
+h1{font-size:1.05rem;margin:0;white-space:nowrap}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+button,.btn,select,input[type=text]{font:inherit;color:var(--ink);background:var(--p);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.tabs button{border-color:transparent;background:none;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--r);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:20px}
+.card{background:var(--p);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:var(--sh)}
+.card.u{border-top:4px solid var(--u)}.card.r{border-top:4px solid var(--r)}
+h2{font-size:1rem;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+h3{font-size:.85rem;margin:14px 0 8px;color:var(--mute)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.g2{grid-template-columns:1fr}}@media(max-width:700px){.g3{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.hint{color:var(--mute);font-size:.85rem}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mute);margin-bottom:12px}#drop.over{border-color:var(--r);color:var(--ink)}
+.badge{padding:1px 9px;border-radius:99px;font-size:.78rem;font-weight:600;border:1.5px solid}.bu{color:var(--u);border-color:var(--u)}.br{color:var(--r);border-color:var(--r)}
+.mrow{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.mrow input[type=text]{width:100%}
+.q{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.q img{width:44px;height:44px;object-fit:cover;border-radius:6px}.q .nm{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{font-size:.78rem;padding:1px 8px;border-radius:6px;background:var(--bg);color:var(--mute)}.chip.ok{color:var(--ok)}.chip.err{color:var(--err)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp{position:relative;margin:12px auto 0;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:var(--bg);user-select:none}
+.cmp img{position:absolute;inset:0;width:100%;height:100%}
+.cmp .bar{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}
+.cmp .bar::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}.cmp:focus-within{outline:2px solid var(--r)}
+.tag{position:absolute;top:8px;padding:2px 9px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font-size:.8rem;pointer-events:none}.tag.l{left:8px}.tag.r{right:8px}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--p)}
+figcaption{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600;border-top:4px solid var(--line)}
+figure.fu figcaption{border-top-color:var(--u)}figure.fr figcaption{border-top-color:var(--r)}
+figure .im{aspect-ratio:1;display:grid;place-items:center;background:var(--bg);color:var(--mute);padding:6px;text-align:center}figure img{max-width:100%;max-height:100%;object-fit:contain}
+figure .ft{padding:8px 12px;font-size:.88rem;border-top:1px solid var(--line);min-height:38px}
+.met{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.met div{background:var(--bg);border-radius:8px;padding:10px}.met b{display:block;font-size:1.3rem}.met span{font-size:.8rem;color:var(--mute)}
+svg text{fill:var(--ink);font-size:11px}svg .l{fill:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line)}th{color:var(--mute);font-weight:600}.tw{overflow-x:auto}
+.ph{border:2px dashed var(--line);border-radius:10px;padding:18px;color:var(--mute);text-align:center}.best{color:var(--ok);font-weight:600}.errbox{color:var(--err);border:1px solid var(--err);border-radius:8px;padding:8px 12px;margin-top:8px;font-size:.85rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.arch{display:flex;flex-direction:column;gap:6px;margin-top:6px}.arch .st{border:1px solid var(--line);border-left:4px solid var(--c,var(--mute));border-radius:8px;padding:8px 12px;background:var(--bg)}.arch .st b{display:block;font-size:.9rem}.arch .st span{color:var(--mute);font-size:.82rem}.arch .ar{text-align:center;color:var(--mute);line-height:1}.card.u .arch{--c:var(--u)}.card.r .arch{--c:var(--r)}.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0}.kv div{background:var(--bg);border-radius:8px;padding:8px 12px}.kv b{display:block;font-size:1.05rem}.kv span{color:var(--mute);font-size:.8rem}
+/* Workspace: landing visual */
+.hero{position:relative;overflow:hidden;padding:0;min-height:340px;display:flex;align-items:flex-end;border:0;background:#101a33;color:#fff}
+.hero>svg,.glare{position:absolute;inset:0;width:100%;height:100%}
+.glare{clip-path:inset(0 0 0 50%);animation:wipe 7s ease-in-out infinite alternate}.glare svg{width:100%;height:100%}
+.scan{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 18px 4px rgba(255,255,255,.65);animation:scan 7s ease-in-out infinite alternate}
+@keyframes wipe{from{clip-path:inset(0 0 0 8%)}to{clip-path:inset(0 0 0 92%)}}
+@keyframes scan{from{left:8%}to{left:92%}}
+.htext{position:relative;width:100%;padding:44px 20px 18px;background:linear-gradient(transparent,rgba(6,10,22,.88))}
+.htext h2{font-size:1.6rem;line-height:1.2;margin:0 0 4px}.htext p{margin:0;font-size:.88rem;color:#d3dcf0}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pill{display:inline-block;margin-right:6px;padding:2px 11px;border-radius:99px;font-size:.76rem;font-weight:600;border:1.5px solid}
+.demo{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);cursor:pointer;font-size:.82rem;font-weight:600}
+input.sw{appearance:none;-webkit-appearance:none;width:42px;height:24px;margin:0;border-radius:99px;background:rgba(255,255,255,.3);position:relative;cursor:pointer}
+input.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+input.sw:checked{background:#f59e0b}input.sw:checked::after{transform:translateX(18px)}
+@media(prefers-reduced-motion:reduce){.glare,.scan{animation:none}}
+</style></head>
+<body>
+<header>
+  <h1>Restoration Lab</h1>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button data-tab="work">Workspace</button><button data-tab="compare">Compare</button>
+    <button data-tab="eval">Evaluate</button><button data-tab="models">Models</button><button data-tab="history">History &amp; Export</button>
+  </nav>
+  <button id="theme"></button>
+</header>
+<main>
+<section id="t-work">
+  <div class="g2">
+    <div class="card"><h2>Upload</h2>
+      <div id="drop">Drop one or many images here</div>
+      <div class="row">
+        <label class="btn">Choose images<input id="file" type="file" accept="image/*" multiple hidden></label>
+        <button id="sample" type="button">Try a sample</button>
+        <label class="btn">Reference image<input id="ref" type="file" accept="image/*" hidden></label>
+      </div>
+      <p class="hint" id="refnote">SSIM needs the clean (ground-truth) version of an image. It is paired with the image selected in Compare (the first one by default).</p>
+      <div class="row"><button id="run" class="primary" disabled>Run selected models</button><span class="hint" id="prog"></span></div>
+    </div>
+    <div class="card hero">
+      <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration of a reflection being removed from a landscape">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2a5e"/><stop offset=".55" stop-color="#7a5aa6"/><stop offset="1" stop-color="#f6a870"/></linearGradient></defs>
+        <rect width="600" height="400" fill="url(#sky)"/><circle cx="410" cy="150" r="46" fill="#ffe3a3"/>
+        <path d="M0 270L110 160l80 80 90-120 130 150 80-70 110 90v110H0z" fill="#3b3a6e"/>
+        <path d="M0 320l140-90 110 70 120-80 100 75 130-55v160H0z" fill="#23264d"/><path d="M0 355q150-35 300 0t300-5v50H0z" fill="#141a36"/>
+      </svg>
+      <div class="glare" aria-hidden="true"><svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="400" fill="#dbe8ff" opacity=".22"/>
+        <path d="M120 0h70L40 400h-70zM330 0h30L210 400h-30zM520 0h90L460 400h-90z" fill="#fff" opacity=".2"/>
+        <g fill="#fff" opacity=".35"><path d="M455 60h70l22 55H433zM486 115h8v110h-8zM455 225h70v8h-70z"/><circle cx="170" cy="110" r="34"/><circle cx="215" cy="85" r="12"/><circle cx="330" cy="205" r="20"/></g>
+      </svg></div>
+      <i class="scan" aria-hidden="true"></i>
+      <div class="htext"><h2>See through the reflection</h2><p>Upload a photo and compare how UNet and RDNet restore it.</p>
+        <div class="hrow"><span><span class="pill" style="color:#f6bd7a">UNet</span><span class="pill" style="color:#a9c1ff">RDNet</span></span>
+          <label class="demo" title="Simulated outputs, no server">Demo mode<input id="demo" class="sw" type="checkbox" autocomplete="off"></label></div>
+      </div>
+      <div id="mcards" hidden></div>
+    </div>
+  </div>
+  <div class="card"><h2>Batch queue</h2><div id="queue" class="hint">No images yet.</div></div>
+</section>
+
+<section id="t-compare" hidden>
+  <div class="card">
+    <div class="row between">
+      <div class="seg" id="modes"><button data-m="slider">Slider</button><button data-m="side">Side by side</button><button data-m="removed">Removed layer</button></div>
+      <select id="pick" aria-label="Image"></select>
+    </div>
+    <div class="row" id="copts" style="margin-top:10px"></div>
+    <div id="stage"></div>
+  </div>
+</section>
+
+<section id="t-eval" hidden><div id="evalbox"></div></section>
+<section id="t-models" hidden><div class="g2" id="modelbox"></div></section>
+
+<section id="t-history" hidden>
+  <div class="card"><h2>Processing history <span class="hint">(this session)</span></h2>
+    <div class="row" style="margin-bottom:12px">
+      <button data-act="csv">Export CSV</button><button data-act="json">Export JSON</button>
+      <button data-act="dlall">Download all restored images</button><button data-act="clear">Clear history</button>
+    </div>
+    <div class="tw" id="histbox"></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const INFO={};const M={unet:{n:'UNet',url:'http://127.0.0.1:5000/predict/unet'},rdnet:{n:'RDNet',url:'http://127.0.0.1:5000/predict/rdnet'}},K=Object.keys(M);
+const S={items:[],cur:-1,ref:null,mode:'slider',a:'input',b:'rdnet',sm:'rdnet',gain:4,busy:false};
+const I=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={work:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',compare:'<path d="M12 3v18M4 7h5v10H4zM15 7h5v10h-5z"/>',eval:'<path d="M5 20V10M12 20V4M19 20v-7"/>',models:'<rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>'};
+document.querySelectorAll('[data-tab]').forEach(b=>{b.insertAdjacentHTML('afterbegin',I(IC[b.dataset.tab]));b.onclick=()=>setTab(b.dataset.tab)});
+function setTab(n){if(n==='models'){for(const k of K)if(INFO[k]===null)delete INFO[k];setTimeout(renderModels)}document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='t-'+n)}
+const rt=document.documentElement;
+function theme(t){rt.dataset.theme=t;$('theme').innerHTML=I(t==='dark'?IC.sun:IC.moon)+(t==='dark'?'Light':'Dark');$('theme').setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode')}
+theme(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');$('theme').onclick=()=>theme(rt.dataset.theme==='dark'?'light':'dark');
+
+const tm=v=>v==null?'—':v<1000?Math.round(v)+' ms':(v/1000).toFixed(2)+' s',f=(v,d=2)=>v==null?'—':v.toFixed(d);
+const lab=k=>k==='input'?'Input':M[k].n,srcOf=(it,k)=>k==='input'?it.src:it.out[k],base=it=>it.name.replace(/\.[^.]+$/,'');
+const loadImg=s=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Could not read the image'));i.src=s});
+const readFile=fl=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(fl)});
+function dl(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+// ---- model cards (Workspace) ----
+$('mcards').innerHTML=K.map(k=>`<div class="mrow"><label class="row"><input type="checkbox" id="en-${k}" checked><span class="badge b${k[0]}">${M[k].n}</span></label><input type="text" id="url-${k}" value="${M[k].url}" aria-label="${M[k].n} endpoint"></div>`).join('');
+['en-unet','en-rdnet','url-unet','url-rdnet'].forEach(i=>$(i).addEventListener('change',renderModels));
+
+// ---- input ----
+async function addFiles(fl){for(const fl1 of fl){if(!fl1.type.startsWith('image/'))continue;S.items.push({name:fl1.name,file:fl1,src:await readFile(fl1),out:{},t:{},m:{},st:{},err:{}});if(S.cur<0)S.cur=0}renderAll()}
+$('file').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+$('ref').onchange=async e=>{const fl1=e.target.files[0];e.target.value='';if(!fl1)return;const ref=await readFile(fl1),it=S.items[S.cur];
+  if(!it){S.ref=ref;S.refName=fl1.name;$('refnote').textContent='Reference: '+fl1.name+'. It will be used for the next image you run.';return}
+  it.ref=ref;it.m={};S.ref=null;try{await score(it);$('refnote').textContent=`Reference ${fl1.name} is paired with ${it.name}.${await shapeWarn(it)}`}catch(x){$('refnote').textContent=x.message}renderAll()};
+// SSIM for every finished output of an image that has a reference
+async function score(it){if(it.ref)for(const k of K)if(it.out[k])it.m[k]=await metrics(it.ref,it.out[k])}
+async function shapeWarn(it){const a=await loadImg(it.src),b=await loadImg(it.ref),d=Math.abs(a.naturalWidth/a.naturalHeight/(b.naturalWidth/b.naturalHeight)-1);return d>.01?' Warning: the two images have different shapes, so this SSIM is not reliable.':''}
+const drop=$('drop');['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+$('sample').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#3b6ea5');g.addColorStop(1,'#f2d3a0');x.fillStyle=g;x.fillRect(0,0,512,512);x.fillStyle='#f7e27a';x.beginPath();x.arc(380,150,60,0,7);x.fill();x.fillStyle='#2f3d4a';[[40,300,90,212],[150,240,110,272],[280,330,80,182],[380,270,100,242]].forEach(r=>x.fillRect(...r));c.toBlob(b=>addFiles([new File([b],'sample-'+(S.items.length+1)+'.png',{type:'image/png'})]))};
+
+// ---- inference (existing API contract: multipart field "image") ----
+async function callApi(url,fl1){const fd=new FormData();fd.append('image',fl1);let r;
+  try{r=await fetch(url,{method:'POST',body:fd})}catch(e){throw new Error(`Can’t reach ${url}. Start the backend with "python server.py", keep that terminal open, and check the endpoint.`)}
+  if(!r.ok){let why='';try{why=(await r.json()).error||''}catch(e){}
+    if(!why&&r.status===403)why='Another program is probably using this port (on macOS, AirPlay Receiver uses 5000). Run the server with PORT=5001 and open that address.';
+    if(!why&&(r.status===404||r.status===405))why='This address is not the Python backend. Check the endpoint and open the page from server.py.';
+    throw new Error(`Server returned ${r.status}. ${why}`.trim())}
+  if((r.headers.get('content-type')||'').includes('application/json')){const j=await r.json(),s=j.image||j.output||j.mask;if(!s)throw new Error('JSON response has no "image" field');return/^(data:|https?:)/.test(s)?s:'data:image/png;base64,'+s}
+  return URL.createObjectURL(await r.blob())}
+async function demoOutput(model,src){const img=await loadImg(src),c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let i=0;i<p.length;i+=4){const l=.299*p[i]+.587*p[i+1]+.114*p[i+2];if(model==='unet')p[i]=p[i+1]=p[i+2]=l>120?255:0;else for(let k=0;k<3;k++)p[i+k]=Math.max(0,Math.min(255,(p[i+k]-128)*1.25+128))}
+  x.putImageData(d,0,0);await new Promise(r=>setTimeout(r,300+Math.random()*400));return c.toDataURL('image/png')}
+
+// ---- metrics computed in the browser from a reference image ----
+async function lum(src,W,H){const i=await loadImg(src),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(i,0,0,W,H);const d=x.getImageData(0,0,W,H).data,L=new Float32Array(W*H);for(let k=0;k<L.length;k++)L[k]=.299*d[4*k]+.587*d[4*k+1]+.114*d[4*k+2];return L}
+async function metrics(ref,out){const r=await loadImg(ref),s=Math.min(1,1024/Math.max(r.naturalWidth,r.naturalHeight)),W=Math.round(r.naturalWidth*s),H=Math.round(r.naturalHeight*s),a=await lum(ref,W,H),b=await lum(out,W,H);
+  const C1=6.5025,C2=58.5225;let t=0,n=0;
+  for(let y=0;y+8<=H;y+=8)for(let x=0;x+8<=W;x+=8){let ma=0,mb=0;for(let j=0;j<8;j++)for(let i=0;i<8;i++){const q=(y+j)*W+x+i;ma+=a[q];mb+=b[q]}ma/=64;mb/=64;let va=0,vb=0,cv=0;
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){const q=(y+j)*W+x+i,da=a[q]-ma,db=b[q]-mb;va+=da*da;vb+=db*db;cv+=da*db}va/=63;vb/=63;cv/=63;t+=((2*ma*mb+C1)*(2*cv+C2))/((ma*ma+mb*mb+C1)*(va+vb+C2));n++}
+  return{ssim:n?t/n:null}}
+async function removed(it,k,g){const a=await loadImg(it.src),b=await loadImg(it.out[k]),W=a.naturalWidth,H=a.naturalHeight;
+  const px=i=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(i,0,0,W,H);return[x,x.getImageData(0,0,W,H)]};
+  const[,da]=px(a),[xb,db]=px(b);for(let i=0;i<da.data.length;i+=4){for(let j=0;j<3;j++)db.data[i+j]=Math.min(255,Math.abs(da.data[i+j]-db.data[i+j])*g);db.data[i+3]=255}xb.putImageData(db,0,0);return xb.canvas.toDataURL()}
+
+async function processItem(it,models){it.demo=$('demo').checked;models.forEach(k=>it.st[k]='queued');
+  for(const k of models){it.st[k]='run';delete it.out[k];delete it.t[k];delete it.m[k];delete it.err[k];renderQueue();const t0=performance.now();   // models run one after another so timings aren’t skewed
+    try{it.out[k]=it.demo?await demoOutput(k,it.src):await callApi($('url-'+k).value.trim(),it.file);it.t[k]=performance.now()-t0;it.st[k]='ok';
+      if(S.ref&&!it.ref&&S.items.length===1){it.ref=S.ref;S.ref=null;$('refnote').textContent=`Reference ${S.refName} is paired with ${it.name}.${await shapeWarn(it)}`}
+      if(it.ref)it.m[k]=await metrics(it.ref,it.out[k])}
+    catch(e){it.st[k]='err';it.err[k]=e.message}
+    renderAll()}
+  it.ts=Date.now()}
+$('run').onclick=async()=>{const ms=K.filter(k=>$('en-'+k).checked);if(!ms.length){$('prog').textContent='Enable at least one model.';return}
+  const demo=$('demo').checked,need=(it,k)=>!it.out[k]||it.demo!==demo;   // demo results are redone in live mode
+  const todo=S.items.filter(it=>ms.some(k=>need(it,k)));if(!todo.length){$('prog').textContent='Nothing new to process.';return}
+  S.busy=true;S.cur=S.items.indexOf(todo[0]);
+  for(let i=0;i<todo.length;i++){$('prog').textContent=`Processing ${i+1} of ${todo.length}…`;const it=todo[i];if(it.demo!==undefined&&it.demo!==demo){it.out={};it.t={};it.m={};it.st={};it.err={}}await processItem(it,ms.filter(k=>need(it,k)||!it.out[k]))}
+  const failed=todo.some(it=>ms.some(k=>it.st[k]==='err'));
+  S.busy=false;$('prog').textContent=failed?'Finished with errors. See the details in the batch queue.':'Done.';renderAll();if(!failed)setTab('compare')};
+
+// ---- rendering ----
+function renderAll(){$('run').disabled=!S.items.length||S.busy;renderQueue();renderCompare();renderEval();renderModels();renderHistory()}
+function chip(it,k){const s=it.st[k],c=s==='ok'?'ok':s==='err'?'err':'',t=s==='ok'?tm(it.t[k]):s==='run'?'Running…':s==='queued'?'Queued':s==='err'?'Error':'Idle';return`<span class="chip ${c}" title="${esc(it.err[k]||'')}">${M[k].n}: ${t}</span>`}
+function renderQueue(){$('queue').innerHTML=S.items.length?S.items.map((it,i)=>`<div class="q"><img src="${it.src}" alt=""><span class="nm">${esc(it.name)}</span>${K.map(k=>chip(it,k)).join('')}<button data-act="rm" data-i="${i}" aria-label="Remove ${esc(it.name)}">✕</button></div>${errList(it)}`).join(''):'No images yet.'}
+function errList(it){return K.filter(k=>it.st[k]==='err').map(k=>`<div class="errbox"><b>${M[k].n}:</b> ${esc(it.err[k])}</div>`).join('')}
+let tok=0;
+async function renderCompare(){const my=++tok,it=S.items[S.cur],st=$('stage'),co=$('copts');
+  $('pick').innerHTML=S.items.map((x,i)=>`<option value="${i}"${i===S.cur?' selected':''}>${esc(x.name)}</option>`).join('');
+  [...$('modes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  if(!it){st.innerHTML='<div class="ph" style="margin-top:12px">Add images in Workspace and run a model to compare results.</div>';co.innerHTML='';return}
+  const opt=(v,all)=>(all?['input',...K]:K).map(k=>`<option value="${k}"${k===v?' selected':''}>${lab(k)}</option>`).join('');
+  co.innerHTML=S.mode==='slider'?`<label class="hint">Left <select id="sa">${opt(S.a,1)}</select></label><label class="hint">Right <select id="sb">${opt(S.b,1)}</select></label>`:S.mode==='removed'?`<label class="hint">Model <select id="sm">${opt(S.sm)}</select></label><label class="hint">Gain <input id="gain" type="range" min="1" max="10" value="${S.gain}"></label><span class="hint">Removed layer = |input − output|, amplified. Black means unchanged.</span>`:'';
+  if(!K.some(k=>it.out[k])){st.innerHTML=`<div class="ph" style="margin-top:12px">${S.busy?'Processing…':'Run the selected models to see results.'}</div>${errList(it)}`;return}
+  const d=await loadImg(it.src);if(my!==tok)return;const W=d.naturalWidth,H=d.naturalHeight;
+  const fig=(k,img,cap,foot)=>`<figure class="${k==='unet'?'fu':k==='rdnet'?'fr':''}"><figcaption><span>${cap}</span><span class="hint">${k==='input'||k==='rm'?`${W}×${H}`:tm(it.t[k])}</span></figcaption><div class="im">${img?`<img src="${img}" alt="${cap}">`:it.st[k]==='err'?esc(it.err[k]):'Not run'}</div><div class="ft">${foot||''}</div></figure>`;
+  const dlink=k=>it.out[k]?`<a href="${it.out[k]}" download="${esc(base(it))}_${k}.png">Download restored image</a>`:'';
+  if(S.mode==='slider'){const a=srcOf(it,S.a),b=srcOf(it,S.b);if(!a||!b){st.innerHTML=`<div class="ph" style="margin-top:12px">No output yet for ${lab(!a?S.a:S.b)}.</div>`;return}
+    st.innerHTML=`<div class="cmp" style="aspect-ratio:${W}/${H};max-width:min(100%,calc(70vh*${W}/${H}))"><img src="${b}" alt="${lab(S.b)}"><img id="top" src="${a}" alt="${lab(S.a)}" style="clip-path:inset(0 50% 0 0)"><i class="bar" id="bar" style="left:50%"></i><span class="tag l">${lab(S.a)}</span><span class="tag r">${lab(S.b)}</span><input type="range" min="0" max="100" value="50" aria-label="Comparison position"></div>`;
+    st.querySelector('input').oninput=e=>{const p=e.target.value;$('top').style.clipPath=`inset(0 ${100-p}% 0 0)`;$('bar').style.left=p+'%'}}
+  else if(S.mode==='side')st.innerHTML=`<div class="g3" style="margin-top:12px">${fig('input',it.src,'Input')}${fig('rdnet',it.out.rdnet,'RDNet',dlink('rdnet'))}${fig('unet',it.out.unet,'UNet',dlink('unet'))}</div>`;
+  else{if(!it.out[S.sm]){st.innerHTML=`<div class="ph" style="margin-top:12px">No output yet for ${lab(S.sm)}.</div>`;return}
+    const rm=await removed(it,S.sm,S.gain);if(my!==tok)return;
+    st.innerHTML=`<div class="g3" style="margin-top:12px">${fig('input',it.src,'Input')}${fig(S.sm,it.out[S.sm],lab(S.sm)+' output',dlink(S.sm))}${fig('rm',rm,'Removed layer')}</div>`}}
+$('modes').onclick=e=>{if(e.target.dataset.m){S.mode=e.target.dataset.m;renderCompare()}};
+$('pick').onchange=e=>{S.cur=+e.target.value;renderAll()};
+$('copts').addEventListener('input',e=>{if(e.target.id==='gain'){S.gain=+e.target.value;renderCompare()}});
+$('copts').addEventListener('change',e=>{const i=e.target.id;if(i==='sa')S.a=e.target.value;if(i==='sb')S.b=e.target.value;if(i==='sm')S.sm=e.target.value;if(i!=='gain')renderCompare()});
+
+const avg=(k,g)=>{const v=S.items.map(g).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+function bars(title,vals,fmt){const mx=Math.max(...K.map(k=>vals[k]||0))||1;return`<div class="card"><h3>${title}</h3><svg viewBox="0 0 240 150" role="img" aria-label="${title}">`+K.map((k,i)=>{const v=vals[k],h=v==null?0:Math.max(2,v/mx*90),x=40+i*90;return`<rect x="${x}" y="${120-h}" width="60" height="${h}" rx="4" style="fill:var(--${k[0]})"/><text x="${x+30}" y="${113-h}" text-anchor="middle">${fmt(v)}</text><text class="l" x="${x+30}" y="140" text-anchor="middle">${M[k].n}</text>`}).join('')+'<line x1="20" x2="220" y1="120" y2="120" style="stroke:var(--line)"/></svg></div>'}
+function renderEval(){const it=S.items[S.cur];let h=S.items.some(x=>x.demo)?'<div class="card hint">Some results come from demo mode. Their times and images are simulated, not model output.</div>':'';
+  h+='<div class="g2">'+K.map(k=>`<div class="card ${k[0]}"><h2><span class="badge b${k[0]}">${M[k].n}</span><span class="hint">${it?esc(it.name):'No image selected'}</span></h2><div class="met"><div><b>${tm(it?.t[k])}</b><span>Inference time</span></div><div><b>${f(it?.m[k]?.ssim,3)}</b><span>SSIM</span></div></div></div>`).join('')+'</div>';
+  const av=g=>Object.fromEntries(K.map(k=>[k,avg(k,x=>g(x,k))]));
+  h+='<div class="g2">'+bars('Avg inference time (ms)',av((x,k)=>x.t[k]),v=>v==null?'—':Math.round(v))+bars('Avg SSIM',av((x,k)=>x.m[k]?.ssim),v=>f(v,3))+'</div>';
+  const row=(n,g,d,lo)=>{const u=g('unet'),r=g('rdnet'),w=u==null||r==null||u===r?'—':((u<r)===lo?'UNet':'RDNet');return`<tr><td>${n}</td><td>${d(u)}</td><td>${d(r)}</td><td class="${w==='—'?'':'best'}">${w}</td></tr>`};
+  h+=`<div class="card"><h2>Model comparison <span class="hint">${it?esc(it.name):''}</span></h2><div class="tw"><table><tr><th>Metric</th><th>UNet</th><th>RDNet</th><th>Better</th></tr>${row('Inference time',k=>it?.t[k],tm,true)}${row('SSIM',k=>it?.m[k]?.ssim,v=>f(v,3),false)}</table></div><p class="hint">SSIM here is computed in your browser on luminance over 8×8 blocks against the reference image. It is an approximation, so it can differ from your test-set SSIM.</p></div>`;
+  K.forEach(loadInfo);h+='<div class="g2">'+K.map(k=>{const t=INFO[k]?.training;return`<div class="card ${k[0]}"><h2><span class="badge b${k[0]}">${M[k].n}</span><span class="hint">Training</span></h2>`+(t?`<p class="hint">${esc(t.note)}</p>`+(t.stats.length?'<div class="kv">'+t.stats.map(s=>`<div><b>${esc(s[1])}</b><span>${esc(s[0])}</span></div>`).join('')+'</div>':''):'<div class="ph">Start the backend to see training details.</div>')+'</div>'}).join('')+'</div>';
+  $('evalbox').innerHTML=h}
+function loadInfo(k){if(k in INFO)return;INFO[k]=undefined;fetch($('url-'+k).value.trim().replace('/predict/','/info/')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>INFO[k]=j).catch(()=>INFO[k]=null).finally(renderModels)}
+function renderModels(){$('modelbox').innerHTML=K.map(k=>{loadInfo(k);const n=S.items.filter(x=>x.out[k]).length,on=$('en-'+k).checked,I=INFO[k];const sum=I?`<div class="kv"><div><b>${(I.params/1e6).toFixed(2)} M</b><span>Parameters</span></div><div><b>${I.conv_layers}</b><span>Conv layers</span></div><div><b>${I.size_mb} MB</b><span>Size (fp32)</span></div><div><b>${esc(I.device)}</b><span>Device</span></div></div><table><tr><th>Input</th><td>${esc(I.input)}</td></tr><tr><th>Output</th><td>${esc(I.output)}</td></tr><tr><th>Weights</th><td>${esc(I.weights)}</td></tr></table><p class="hint">${esc(I.training.note)}</p>${I.training.stats.length?'<div class="kv">'+I.training.stats.map(s=>`<div><b>${esc(s[1])}</b><span>${esc(s[0])}</span></div>`).join('')+'</div>':''}`:`<div class="ph">${I===undefined?'Loading…':'Start the backend (python server.py) to see parameters, layers and input shape.'}</div>`;const arch=I?'<div class="arch">'+I.arch.map(a=>`<div class="st"><b>${esc(a.name)}</b><span>${esc(a.detail)}</span></div>`).join('<div class="ar">↓</div>')+'</div>':`<div class="ph">${I===undefined?'Loading…':'Architecture appears once the backend is running.'}</div>`;return`<div class="card ${k[0]}"><h2><span class="badge b${k[0]}">${M[k].n}</span></h2><table><tr><th>Endpoint</th><td>${esc($('url-'+k).value)}</td></tr><tr><th>Status</th><td>${on?'Enabled':'Disabled'}</td></tr><tr><th>Images processed</th><td>${n}</td></tr><tr><th>Avg inference time</th><td>${tm(avg(k,x=>x.t[k]))}</td></tr></table><h3>Model summary</h3>${sum}<h3>Architecture</h3>${arch}</div>`}).join('')}
+function renderHistory(){const h=S.items.filter(x=>x.ts);$('histbox').innerHTML=h.length?`<table><tr><th>Image</th><th>Time</th><th>Mode</th><th>UNet</th><th>RDNet</th><th>SSIM U / R</th><th></th></tr>${h.map(it=>`<tr><td><div class="row"><img src="${it.src}" alt="" width="36" height="36" style="object-fit:cover;border-radius:6px">${esc(it.name)}</div></td><td>${new Date(it.ts).toLocaleTimeString()}</td><td>${it.demo?'Demo':'Live'}</td><td>${tm(it.t.unet)}</td><td>${tm(it.t.rdnet)}</td><td>${f(it.m.unet?.ssim,3)} / ${f(it.m.rdnet?.ssim,3)}</td><td><div class="row"><button data-act="view" data-i="${S.items.indexOf(it)}">View</button>${K.filter(k=>it.out[k]).map(k=>`<a href="${it.out[k]}" download="${esc(base(it))}_${k}.png">${M[k].n}</a>`).join('')}</div></td></tr>`).join('')}</table>`:'<div class="ph">Nothing processed yet.</div>'}
+
+// ---- history actions & export ----
+const hist=()=>S.items.filter(x=>x.ts);
+const rows=()=>hist().map(it=>({image:it.name,time:new Date(it.ts).toISOString(),mode:it.demo?'demo':'live',unet_ms:it.t.unet??'',rdnet_ms:it.t.rdnet??'',unet_ssim:it.m.unet?.ssim??'',rdnet_ssim:it.m.rdnet?.ssim??''}));
+function saveText(txt,name,type){dl(URL.createObjectURL(new Blob([txt],{type})),name)}
+document.body.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+  if(a==='rm'){S.items.splice(i,1);S.cur=Math.min(S.cur,S.items.length-1);renderAll()}
+  if(a==='view'){S.cur=i;renderAll();setTab('compare')}
+  if(a==='clear'){S.items=[];S.cur=-1;renderAll()}
+  if(a==='json')saveText(JSON.stringify(rows(),null,2),'results.json','application/json');
+  if(a==='csv'){const r=rows();if(!r.length)return;saveText([Object.keys(r[0]).join(','),...r.map(o=>Object.values(o).map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))].join('\n'),'results.csv','text/csv')}
+  if(a==='dlall')for(const it of hist())for(const k of K)if(it.out[k]){dl(it.out[k],`${base(it)}_${k}.png`);await new Promise(r=>setTimeout(r,250))}});
+setTab('work');renderAll();
+if(location.protocol.startsWith('http')){$('demo').checked=false;
+  // if server.py is serving this page, use its address (works on any port)
+  fetch('/health').then(r=>r.json()).then(j=>{if(!j.loaded)return;K.forEach(k=>{M[k].url=location.origin+'/predict/'+k;$('url-'+k).value=M[k].url;delete INFO[k]});renderAll()}).catch(()=>{})}
+</script>
+</body></html>
